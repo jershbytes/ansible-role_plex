@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: MIT-0
+galaxy_info:
+  namespace: jershbytes
+  role_name: plex
+  author: jershbytes
+  description: Install plex on RHEL based servers.
+  license: MIT
+  min_ansible_version: "2.9"
+  platforms:
+    - name: EL
+      versions:
+        - "8"
+        - "9"
+        - "10"
+  galaxy_tags:
+    - plex
+    - mediaserver
+    - linux

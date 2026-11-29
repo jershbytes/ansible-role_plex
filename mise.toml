@@ -1,0 +1,5 @@
+[tools]
+prek = "0.5.12"
+
+[settings]
+yes = true

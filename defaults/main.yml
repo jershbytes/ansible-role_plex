@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: MIT-0
+---
+# defaults file for plex
+plex_pkg_name: plexmediaserver
+plex_svc_name: "{{ plex_pkg_name }}"
+plex_pkg_state: latest
+firewalld_svc_name: plex
+...

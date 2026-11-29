@@ -1,0 +1,16 @@
+---
+- name: Prepare test container
+  hosts: molecule
+  tasks:
+    - name: Install firewall prerequisites
+      ansible.builtin.dnf:
+        name:
+          - firewalld
+          - python3-firewall
+        state: present
+
+    - name: Start firewalld
+      ansible.builtin.service:
+        name: firewalld
+        state: started
+        enabled: true

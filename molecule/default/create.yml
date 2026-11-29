@@ -1,0 +1,29 @@
+---
+- name: Create test container
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: Build Rocky Linux 9 systemd image
+      community.docker.docker_image_build:
+        name: "{{ hostvars[groups['molecule'][0]].ansible_host }}"
+        path: "{{ lookup('env', 'MOLECULE_SCENARIO_DIRECTORY') }}"
+        rebuild: always
+
+    - name: Start Rocky Linux 9 systemd container
+      community.docker.docker_container:
+        name: "{{ hostvars[item].ansible_host }}"
+        image: "{{ hostvars[item].ansible_host }}"
+        state: started
+        privileged: true
+        cgroupns_mode: private
+        tmpfs:
+          - /run
+          - /tmp
+      loop: "{{ groups['molecule'] }}"
+
+    - name: Wait for test container
+      ansible.builtin.wait_for_connection:
+        timeout: 60
+      delegate_to: "{{ item }}"
+      loop: "{{ groups['molecule'] }}"

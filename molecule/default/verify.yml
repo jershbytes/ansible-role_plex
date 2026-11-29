@@ -1,0 +1,54 @@
+---
+- name: Verify Plex installation
+  hosts: molecule
+  gather_facts: true
+  vars_files:
+    - "{{ lookup('env', 'MOLECULE_PROJECT_DIRECTORY') }}/defaults/main.yml"
+  tasks:
+    - name: Gather installed packages
+      ansible.builtin.package_facts:
+
+    - name: Verify Plex package is installed
+      ansible.builtin.assert:
+        that:
+          - plex_pkg_name in ansible_facts.packages
+
+    - name: Read Plex repository configuration
+      ansible.builtin.slurp:
+        src: /etc/yum.repos.d/plex.repo
+      register: plex_repo
+
+    - name: Verify repository configuration
+      ansible.builtin.assert:
+        that:
+          - >-
+            'baseurl=https://repo.plex.tv/rpm/' in
+            (plex_repo.content | b64decode)
+          - "'gpgcheck=1' in (plex_repo.content | b64decode)"
+          - "'repo_gpgcheck=1' in (plex_repo.content | b64decode)"
+
+    - name: Gather service facts
+      ansible.builtin.service_facts:
+
+    - name: Verify Plex service is running and enabled
+      ansible.builtin.assert:
+        that:
+          - plex_service.state == 'running'
+          - plex_service.status == 'enabled'
+      vars:
+        plex_service: "{{ ansible_facts.services[plex_svc_name ~ '.service'] }}"
+
+    - name: Check runtime firewall service
+      ansible.builtin.command:
+        argv:
+          - firewall-cmd
+          - "--query-service={{ firewalld_svc_name }}"
+      changed_when: false
+
+    - name: Check permanent firewall service
+      ansible.builtin.command:
+        argv:
+          - firewall-cmd
+          - --permanent
+          - "--query-service={{ firewalld_svc_name }}"
+      changed_when: false

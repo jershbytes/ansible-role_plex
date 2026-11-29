@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: MIT-0
+---
+# tasks file for plex
+
+- name: Update host system
+  ansible.builtin.dnf:
+    name:
+      - "*"
+    state: latest
+
+- name: Configure plex plex_repo
+  ansible.builtin.template:
+    src: plex.repo.j2
+    dest: /etc/yum.repos.d/plex.repo
+    mode: "0644"
+  register: plex_repo_template
+
+- name: Install plexmediaserver
+  ansible.builtin.dnf:
+    name: "{{ plex_pkg_name }}"
+    state: present
+    update_cache: true
+  notify: Start plex media server
+
+- name: Enable plex media server in firewall
+  ansible.posix.firewalld:
+    service: "{{ firewalld_svc_name }}"
+    permanent: true
+    immediate: true
+    state: enabled
