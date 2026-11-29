@@ -32,3 +32,5 @@ repos:
     hooks:
       - id: ansible-lint
         language_version: python3
+        additional_dependencies:
+          - ansible==15.0.0
