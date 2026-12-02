@@ -5,4 +5,13 @@ plex_pkg_name: plexmediaserver
 plex_svc_name: "{{ plex_pkg_name }}"
 plex_pkg_state: latest
 firewalld_svc_name: plex
+
+# Optional SSH hardening. Disabled by default; enabling it changes sshd
+# authentication, so verify key access before running it against a host.
+plex_ssh_hardening: false
+plex_ssh_allowed_groups: []
+plex_ssh_allowed_cidrs: []
+plex_ssh_password_authentication: false
+plex_ssh_permit_root_login: prohibit-password
+plex_ssh_allow_tcp_forwarding: false
 ...

@@ -1,0 +1,62 @@
+# SPDX-License-Identifier: MIT-0
+---
+# Optional SSH hardening. Included from tasks/main.yml when
+# plex_ssh_hardening is enabled.
+
+- name: Install openssh-server
+  ansible.builtin.dnf:
+    name: openssh-server
+    state: present
+
+- name: Ensure the sshd privilege separation directory exists
+  ansible.builtin.file:
+    path: /run/sshd
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Generate missing sshd host keys
+  ansible.builtin.command:
+    cmd: /usr/bin/ssh-keygen -A
+    creates: /etc/ssh/ssh_host_ed25519_key
+
+- name: Check configured SSH allowed groups exist
+  ansible.builtin.getent:
+    database: group
+    key: "{{ item }}"
+  loop: "{{ plex_ssh_allowed_groups }}"
+
+- name: Deploy the sshd hardening drop-in
+  ansible.builtin.template:
+    src: sshd-hardening.conf.j2
+    dest: /etc/ssh/sshd_config.d/00-hardening.conf
+    owner: root
+    group: root
+    mode: "0600"
+    validate: /usr/sbin/sshd -t -f %s
+  notify: Reload sshd
+
+- name: Ensure sshd is enabled and running
+  ansible.builtin.service:
+    name: sshd
+    state: started
+    enabled: true
+
+- name: Allow SSH from the configured management networks
+  ansible.posix.firewalld:
+    rich_rule: >-
+      rule family="{{ 'ipv6' if ':' in item else 'ipv4' }}"
+      source address="{{ item }}" service name="ssh" accept
+    permanent: true
+    immediate: true
+    state: enabled
+  loop: "{{ plex_ssh_allowed_cidrs }}"
+
+- name: Remove the default SSH service from the firewall zone
+  ansible.posix.firewalld:
+    service: ssh
+    permanent: true
+    immediate: true
+    state: disabled
+  when: plex_ssh_allowed_cidrs | length > 0

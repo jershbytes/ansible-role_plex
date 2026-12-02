@@ -29,3 +29,7 @@
     permanent: true
     immediate: true
     state: enabled
+
+- name: Harden SSH configuration
+  ansible.builtin.import_tasks: ssh.yml
+  when: plex_ssh_hardening | bool

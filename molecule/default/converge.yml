@@ -1,6 +1,10 @@
 ---
 - name: Converge
   hosts: molecule
+  vars:
+    plex_ssh_hardening: true
+    plex_ssh_allowed_cidrs:
+      - 192.0.2.0/24
   tasks:
     - name: Apply Plex role
       ansible.builtin.include_role:

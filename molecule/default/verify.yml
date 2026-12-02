@@ -52,3 +52,52 @@
           - --permanent
           - "--query-service={{ firewalld_svc_name }}"
       changed_when: false
+
+    - name: Check effective sshd configuration
+      ansible.builtin.command:
+        argv:
+          - /usr/sbin/sshd
+          - -T
+      register: sshd_effective
+      changed_when: false
+
+    - name: Verify hardened sshd configuration
+      ansible.builtin.assert:
+        that:
+          - "'passwordauthentication no' in sshd_effective.stdout"
+          - "'kbdinteractiveauthentication no' in sshd_effective.stdout"
+          - "sshd_effective.stdout is search('^permitrootlogin (prohibit-password|without-password)$', multiline=True)"
+          - "'x11forwarding no' in sshd_effective.stdout"
+          - "'gssapiauthentication no' in sshd_effective.stdout"
+          - "'allowtcpforwarding no' in sshd_effective.stdout"
+          - "'maxauthtries 3' in sshd_effective.stdout"
+          - "'authenticationmethods publickey' in sshd_effective.stdout"
+
+    - name: Check SSH service in the runtime firewall zone
+      ansible.builtin.command:
+        argv:
+          - firewall-cmd
+          - --query-service=ssh
+      register: ssh_firewall
+      failed_when: ssh_firewall.rc not in [0, 1]
+      changed_when: false
+
+    - name: Verify SSH is not open to all sources
+      ansible.builtin.assert:
+        that:
+          - ssh_firewall.rc == 1
+
+    - name: List permanent firewall rich rules
+      ansible.builtin.command:
+        argv:
+          - firewall-cmd
+          - --permanent
+          - --list-rich-rules
+      register: rich_rules
+      changed_when: false
+
+    - name: Verify SSH is allowed from the management network only
+      ansible.builtin.assert:
+        that:
+          - rich_rules.stdout | length > 0
+          - "'192.0.2.0/24' in rich_rules.stdout"

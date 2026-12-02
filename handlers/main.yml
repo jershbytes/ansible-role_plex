@@ -6,4 +6,9 @@
     name: "{{ plex_svc_name }}"
     state: started
     enabled: true
+
+- name: Reload sshd
+  ansible.builtin.service:
+    name: sshd
+    state: reloaded
 ...

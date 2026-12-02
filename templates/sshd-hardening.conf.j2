@@ -1,0 +1,31 @@
+# {{ ansible_managed }}
+#
+# Managed by the Plex role when plex_ssh_hardening is enabled.
+# This file sorts before 50-redhat.conf because sshd keeps the first value it
+# obtains for each keyword.
+PubkeyAuthentication yes
+PasswordAuthentication {{ 'yes' if (plex_ssh_password_authentication | bool) else 'no' }}
+KbdInteractiveAuthentication {{ 'yes' if (plex_ssh_password_authentication | bool) else 'no' }}
+PermitRootLogin {{ plex_ssh_permit_root_login }}
+MaxAuthTries 3
+MaxSessions 2
+LoginGraceTime 20
+PermitEmptyPasswords no
+HostbasedAuthentication no
+IgnoreRhosts yes
+X11Forwarding no
+AllowAgentForwarding no
+AllowTcpForwarding {{ 'yes' if (plex_ssh_allow_tcp_forwarding | bool) else 'no' }}
+PermitTunnel no
+PermitUserEnvironment no
+GSSAPIAuthentication no
+ClientAliveInterval 300
+ClientAliveCountMax 2
+UseDNS no
+LogLevel VERBOSE
+{% if not (plex_ssh_password_authentication | bool) %}
+AuthenticationMethods publickey
+{% endif %}
+{% if plex_ssh_allowed_groups %}
+AllowGroups {{ plex_ssh_allowed_groups | join(' ') }}
+{% endif %}
