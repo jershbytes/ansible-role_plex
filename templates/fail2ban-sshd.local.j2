@@ -1,0 +1,9 @@
+# {{ ansible_managed }}
+#
+# Managed by the Plex role when plex_ssh_fail2ban is enabled.
+[sshd]
+enabled = true
+backend = systemd
+maxretry = {{ plex_ssh_fail2ban_maxretry }}
+findtime = {{ plex_ssh_fail2ban_findtime }}
+bantime = {{ plex_ssh_fail2ban_bantime }}

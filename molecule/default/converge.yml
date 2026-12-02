@@ -3,6 +3,7 @@
   hosts: molecule
   vars:
     plex_ssh_hardening: true
+    plex_ssh_fail2ban: true
     plex_ssh_allowed_cidrs:
       - 192.0.2.0/24
   tasks:

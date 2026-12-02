@@ -18,6 +18,8 @@ the included Molecule scenario tests Rocky Linux 9.
   `/etc/ssh/sshd_config.d/00-hardening.conf`, enforces key-only authentication,
   disables unused forwarding features, and can restrict SSH in firewalld to
   configured source networks.
+- Optionally protects SSH with fail2ban when `plex_ssh_fail2ban` is enabled:
+  installs fail2ban from EPEL with a systemd-backed `sshd` jail.
 
 ## Requirements
 
@@ -33,6 +35,7 @@ the included Molecule scenario tests Rocky Linux 9.
   SSH key and every group listed in `plex_ssh_allowed_groups` must already
   exist. The role verifies the groups exist but cannot verify key access;
   enabling passwordless SSH login without a working key locks you out.
+- To enable `plex_ssh_fail2ban`, network access to the EPEL repository.
 
 No other Ansible roles are required.
 
@@ -52,6 +55,10 @@ These defaults are defined in `defaults/main.yml`:
 | `plex_ssh_password_authentication` | `false` | Allows password authentication. `false` also sets `AuthenticationMethods publickey`. |
 | `plex_ssh_permit_root_login` | `prohibit-password` | Value for `PermitRootLogin`. |
 | `plex_ssh_allow_tcp_forwarding` | `false` | Allows TCP forwarding. Enable it when SSHFS or SSH tunnels are in use. |
+| `plex_ssh_fail2ban` | `false` | Installs and configures a fail2ban `sshd` jail. Independent of `plex_ssh_hardening`. |
+| `plex_ssh_fail2ban_maxretry` | `3` | Failed attempts allowed within `findtime` before an address is banned. |
+| `plex_ssh_fail2ban_findtime` | `10m` | Window in which failed attempts are counted. |
+| `plex_ssh_fail2ban_bantime` | `1h` | Duration of a ban. |
 
 The host-wide update task runs independently of `plex_pkg_state`.
 
@@ -70,6 +77,7 @@ Place this role in `roles/plex` alongside the playbook, then run
       vars:
         firewalld_svc_name: plex
         plex_ssh_hardening: true
+        plex_ssh_fail2ban: true
         plex_ssh_allowed_groups:
           - wheel
         plex_ssh_allowed_cidrs:
@@ -85,7 +93,8 @@ The default Molecule scenario tests the role on Rocky Linux 9 using Docker.
 It installs Plex from its public RPM repository, checks idempotence, and
 verifies the package, repository, running service, firewall rules, and the
 hardened sshd configuration (`sshd -T`) with SSH restricted to a test
-management network.
+management network. It also checks that the fail2ban `sshd` jail is running
+with the configured thresholds.
 The same scenario runs on pushes and pull requests in GitHub Actions.
 
 Install Python 3.14 and Docker, start the Docker daemon, and run:

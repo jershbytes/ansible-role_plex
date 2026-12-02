@@ -14,4 +14,11 @@ plex_ssh_allowed_cidrs: []
 plex_ssh_password_authentication: false
 plex_ssh_permit_root_login: prohibit-password
 plex_ssh_allow_tcp_forwarding: false
+
+# Optional fail2ban protection for SSH. Enabled independently of
+# plex_ssh_hardening; requires access to the EPEL repository.
+plex_ssh_fail2ban: false
+plex_ssh_fail2ban_maxretry: 3
+plex_ssh_fail2ban_findtime: 10m
+plex_ssh_fail2ban_bantime: 1h
 ...

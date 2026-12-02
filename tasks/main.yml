@@ -2,6 +2,12 @@
 ---
 # tasks file for plex
 
+- name: Install the EPEL repository
+  ansible.builtin.dnf:
+    name: epel-release
+    state: present
+  when: plex_ssh_fail2ban | bool
+
 - name: Update host system
   ansible.builtin.dnf:
     name:
@@ -33,3 +39,7 @@
 - name: Harden SSH configuration
   ansible.builtin.import_tasks: ssh.yml
   when: plex_ssh_hardening | bool
+
+- name: Configure fail2ban for SSH
+  ansible.builtin.import_tasks: fail2ban.yml
+  when: plex_ssh_fail2ban | bool

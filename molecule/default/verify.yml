@@ -101,3 +101,44 @@
         that:
           - rich_rules.stdout | length > 0
           - "'192.0.2.0/24' in rich_rules.stdout"
+
+    - name: Check the fail2ban SSH jail
+      ansible.builtin.command:
+        argv:
+          - fail2ban-client
+          - status
+          - sshd
+      register: fail2ban_sshd
+      changed_when: false
+
+    - name: Verify the fail2ban SSH jail is active
+      ansible.builtin.assert:
+        that:
+          - "'Status for the jail: sshd' in fail2ban_sshd.stdout"
+          - "'Currently banned:' in fail2ban_sshd.stdout"
+
+    - name: Read the fail2ban SSH jail maxretry
+      ansible.builtin.command:
+        argv:
+          - fail2ban-client
+          - get
+          - sshd
+          - maxretry
+      register: fail2ban_maxretry
+      changed_when: false
+
+    - name: Read the fail2ban SSH jail bantime
+      ansible.builtin.command:
+        argv:
+          - fail2ban-client
+          - get
+          - sshd
+          - bantime
+      register: fail2ban_bantime
+      changed_when: false
+
+    - name: Verify the fail2ban SSH jail settings
+      ansible.builtin.assert:
+        that:
+          - fail2ban_maxretry.stdout | trim | int == 3
+          - fail2ban_bantime.stdout | trim | int == 3600
