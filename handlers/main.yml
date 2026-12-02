@@ -16,4 +16,13 @@
   ansible.builtin.service:
     name: fail2ban
     state: restarted
+
+- name: Reload systemd
+  ansible.builtin.systemd_service:
+    daemon_reload: true
+
+- name: Restart systemd-journald
+  ansible.builtin.service:
+    name: systemd-journald
+    state: restarted
 ...

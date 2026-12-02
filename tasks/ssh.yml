@@ -43,6 +43,11 @@
     state: started
     enabled: true
 
+- name: Record the effective sshd configuration
+  ansible.builtin.shell:
+    cmd: /usr/sbin/sshd -T > /etc/ssh/sshd_config.baseline
+  changed_when: false
+
 - name: Allow SSH from the configured management networks
   ansible.posix.firewalld:
     rich_rule: >-

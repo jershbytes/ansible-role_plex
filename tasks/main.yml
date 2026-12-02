@@ -40,6 +40,14 @@
   ansible.builtin.import_tasks: ssh.yml
   when: plex_ssh_hardening | bool
 
+- name: Configure SSH audit helpers
+  ansible.builtin.import_tasks: ssh_audit.yml
+  when: plex_ssh_hardening | bool
+
 - name: Configure fail2ban for SSH
   ansible.builtin.import_tasks: fail2ban.yml
   when: plex_ssh_fail2ban | bool
+
+- name: Configure automatic security updates
+  ansible.builtin.import_tasks: dnf_automatic.yml
+  when: plex_dnf_automatic | bool

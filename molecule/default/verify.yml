@@ -66,12 +66,13 @@
         that:
           - "'passwordauthentication no' in sshd_effective.stdout"
           - "'kbdinteractiveauthentication no' in sshd_effective.stdout"
-          - "sshd_effective.stdout is search('^permitrootlogin (prohibit-password|without-password)$', multiline=True)"
+          - "sshd_effective.stdout is search('^permitrootlogin no$', multiline=True)"
           - "'x11forwarding no' in sshd_effective.stdout"
           - "'gssapiauthentication no' in sshd_effective.stdout"
           - "'allowtcpforwarding no' in sshd_effective.stdout"
           - "'maxauthtries 3' in sshd_effective.stdout"
           - "'authenticationmethods publickey' in sshd_effective.stdout"
+          - "'allowgroups wheel' in sshd_effective.stdout"
 
     - name: Check SSH service in the runtime firewall zone
       ansible.builtin.command:
@@ -142,3 +143,101 @@
         that:
           - fail2ban_maxretry.stdout | trim | int == 3
           - fail2ban_bantime.stdout | trim | int == 3600
+
+    - name: Read the fail2ban SSH jail configuration
+      ansible.builtin.slurp:
+        src: /etc/fail2ban/jail.d/sshd.local
+      register: fail2ban_jail
+
+    - name: Verify the fail2ban SSH jail hardening
+      ansible.builtin.assert:
+        that:
+          - "'mode = aggressive' in (fail2ban_jail.content | b64decode)"
+          - "'bantime.increment = true' in (fail2ban_jail.content | b64decode)"
+          - "'bantime.maxtime = 1w' in (fail2ban_jail.content | b64decode)"
+          - "'ignoreip = 192.0.2.0/24' in (fail2ban_jail.content | b64decode)"
+
+    - name: Find persistent journal directories
+      ansible.builtin.find:
+        paths: /var/log/journal
+        file_type: directory
+        recurse: false
+      register: journal_dirs
+
+    - name: Verify persistent journal storage is active
+      ansible.builtin.assert:
+        that:
+          - journal_dirs.matched > 0
+
+    - name: Check the sshd drift check timer
+      ansible.builtin.command:
+        argv:
+          - systemctl
+          - is-enabled
+          - sshd-config-check.timer
+      register: drift_timer
+      changed_when: false
+
+    - name: Verify the sshd drift check timer is enabled
+      ansible.builtin.assert:
+        that:
+          - drift_timer.stdout == 'enabled'
+
+    - name: Run the sshd drift check
+      ansible.builtin.command:
+        argv:
+          - systemctl
+          - start
+          - sshd-config-check.service
+      changed_when: false
+
+    - name: Verify drift detection
+      block:
+        - name: Introduce temporary sshd configuration drift
+          ansible.builtin.copy:
+            content: "MaxAuthTries 9\n"
+            dest: /etc/ssh/sshd_config.d/00-drift-test.conf
+            owner: root
+            group: root
+            mode: "0600"
+
+        - name: Run the drift check with drift present
+          ansible.builtin.command:
+            argv:
+              - systemctl
+              - start
+              - sshd-config-check.service
+          register: drift_check
+          failed_when: drift_check.rc == 0
+          changed_when: false
+
+      always:
+        - name: Remove the temporary drift file
+          ansible.builtin.file:
+            path: /etc/ssh/sshd_config.d/00-drift-test.conf
+            state: absent
+
+    - name: Read the dnf-automatic configuration
+      ansible.builtin.slurp:
+        src: /etc/dnf/automatic.conf
+      register: dnf_automatic_config
+
+    - name: Verify security-only automatic updates
+      ansible.builtin.assert:
+        that:
+          - "'upgrade_type = security' in (dnf_automatic_config.content | b64decode)"
+          - "'apply_updates = yes' in (dnf_automatic_config.content | b64decode)"
+
+    - name: Check the dnf-automatic timer
+      ansible.builtin.command:
+        argv:
+          - systemctl
+          - is-enabled
+          - dnf-automatic.timer
+      register: dnf_automatic_timer
+      changed_when: false
+
+    - name: Verify the dnf-automatic timer is enabled
+      ansible.builtin.assert:
+        that:
+          - dnf_automatic_timer.stdout == 'enabled'

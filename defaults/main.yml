@@ -9,10 +9,11 @@ firewalld_svc_name: plex
 # Optional SSH hardening. Disabled by default; enabling it changes sshd
 # authentication, so verify key access before running it against a host.
 plex_ssh_hardening: false
-plex_ssh_allowed_groups: []
+plex_ssh_allowed_groups:
+  - wheel
 plex_ssh_allowed_cidrs: []
 plex_ssh_password_authentication: false
-plex_ssh_permit_root_login: prohibit-password
+plex_ssh_permit_root_login: "no"
 plex_ssh_allow_tcp_forwarding: false
 
 # Optional fail2ban protection for SSH. Enabled independently of
@@ -21,4 +22,9 @@ plex_ssh_fail2ban: false
 plex_ssh_fail2ban_maxretry: 3
 plex_ssh_fail2ban_findtime: 10m
 plex_ssh_fail2ban_bantime: 1h
+plex_ssh_fail2ban_bantime_max: 1w
+plex_ssh_fail2ban_ignoreips: []
+
+# Optional security-only automatic updates between role runs.
+plex_dnf_automatic: false
 ...

@@ -1,0 +1,6 @@
+[Unit]
+Description=Check the effective sshd configuration against the recorded baseline
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/sshd-config-check.sh

@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: MIT-0
+---
+# Optional security-only automatic updates. Included from tasks/main.yml when
+# plex_dnf_automatic is enabled.
+
+- name: Install dnf-automatic
+  ansible.builtin.dnf:
+    name: dnf-automatic
+    state: present
+
+- name: Restrict automatic updates to security errata
+  ansible.builtin.lineinfile:
+    path: /etc/dnf/automatic.conf
+    regexp: '^upgrade_type\s*='
+    line: upgrade_type = security
+    mode: "0644"
+
+- name: Apply downloaded automatic updates
+  ansible.builtin.lineinfile:
+    path: /etc/dnf/automatic.conf
+    regexp: '^apply_updates\s*='
+    line: apply_updates = yes
+    mode: "0644"
+
+- name: Enable the dnf-automatic timer
+  ansible.builtin.service:
+    name: dnf-automatic.timer
+    state: started
+    enabled: true

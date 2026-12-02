@@ -1,0 +1,53 @@
+# SPDX-License-Identifier: MIT-0
+---
+# Detection helpers for the hardened SSH configuration: persistent journald
+# storage and a scheduled drift check against the recorded sshd baseline.
+
+- name: Ensure persistent journal storage exists
+  ansible.builtin.file:
+    path: /var/log/journal
+    state: directory
+    owner: root
+    group: systemd-journal
+    mode: "2755"
+  notify: Restart systemd-journald
+
+- name: Deploy the sshd drift check script
+  ansible.builtin.copy:
+    src: sshd-config-check.sh
+    dest: /usr/local/sbin/sshd-config-check.sh
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Deploy the sshd drift check service
+  ansible.builtin.copy:
+    src: sshd-config-check.service
+    dest: /etc/systemd/system/sshd-config-check.service
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload systemd
+
+- name: Deploy the sshd drift check timer
+  ansible.builtin.copy:
+    src: sshd-config-check.timer
+    dest: /etc/systemd/system/sshd-config-check.timer
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload systemd
+
+- name: Apply systemd and journald changes
+  ansible.builtin.meta: flush_handlers
+
+- name: Flush the journal to persistent storage
+  ansible.builtin.command:
+    cmd: journalctl --flush
+  changed_when: false
+
+- name: Enable the sshd drift check timer
+  ansible.builtin.service:
+    name: sshd-config-check.timer
+    state: started
+    enabled: true

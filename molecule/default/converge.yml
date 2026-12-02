@@ -4,6 +4,9 @@
   vars:
     plex_ssh_hardening: true
     plex_ssh_fail2ban: true
+    plex_dnf_automatic: true
+    plex_ssh_fail2ban_ignoreips:
+      - 192.0.2.0/24
     plex_ssh_allowed_cidrs:
       - 192.0.2.0/24
   tasks:

@@ -15,11 +15,16 @@ the included Molecule scenario tests Rocky Linux 9.
   task changes. If the package is already installed, the role does not
   otherwise ensure that the service is running or enabled.
 - Optionally hardens SSH when `plex_ssh_hardening` is enabled: installs
-  `/etc/ssh/sshd_config.d/00-hardening.conf`, enforces key-only authentication,
-  disables unused forwarding features, and can restrict SSH in firewalld to
-  configured source networks.
+  `/etc/ssh/sshd_config.d/00-hardening.conf`, enforces key-only authentication
+  with root login disabled and a group allowlist, disables unused forwarding
+  features, and can restrict SSH in firewalld to configured source networks.
+  It also makes journald storage persistent and enables a daily `sshd`
+  configuration drift check against a recorded baseline.
 - Optionally protects SSH with fail2ban when `plex_ssh_fail2ban` is enabled:
-  installs fail2ban from EPEL with a systemd-backed `sshd` jail.
+  installs fail2ban from EPEL with a systemd-backed `sshd` jail using
+  escalating ban times.
+- Optionally enables security-only automatic updates when
+  `plex_dnf_automatic` is enabled.
 
 ## Requirements
 
@@ -33,8 +38,10 @@ the included Molecule scenario tests Rocky Linux 9.
   declares Ansible 2.9 as the minimum; the included tests use Ansible 15.
 - To enable `plex_ssh_hardening`, an administrative user with an authorized
   SSH key and every group listed in `plex_ssh_allowed_groups` must already
-  exist. The role verifies the groups exist but cannot verify key access;
-  enabling passwordless SSH login without a working key locks you out.
+  exist. The default group is `wheel`, and root SSH login is disabled, so the
+  admin must be able to escalate with sudo. The role verifies the groups exist
+  but cannot verify key access; enabling passwordless SSH login without a
+  working key locks you out.
 - To enable `plex_ssh_fail2ban`, network access to the EPEL repository.
 
 No other Ansible roles are required.
@@ -50,15 +57,18 @@ These defaults are defined in `defaults/main.yml`:
 | `firewalld_svc_name` | `plex` | Existing firewalld service to enable. |
 | `plex_pkg_state` | `latest` | Defined but currently unused; the Plex package task uses `present`. |
 | `plex_ssh_hardening` | `false` | Enables the SSH hardening tasks. |
-| `plex_ssh_allowed_groups` | `[]` | Groups allowed to log in via SSH (`AllowGroups`). Empty leaves it unrestricted; listed groups must already exist. |
+| `plex_ssh_allowed_groups` | `[wheel]` | Groups allowed to log in via SSH (`AllowGroups`). Listed groups must already exist. |
 | `plex_ssh_allowed_cidrs` | `[]` | Source networks allowed to reach SSH in the firewalld default zone. When set, the blanket `ssh` service is removed from that zone. |
 | `plex_ssh_password_authentication` | `false` | Allows password authentication. `false` also sets `AuthenticationMethods publickey`. |
-| `plex_ssh_permit_root_login` | `prohibit-password` | Value for `PermitRootLogin`. |
+| `plex_ssh_permit_root_login` | `no` | Value for `PermitRootLogin`. |
 | `plex_ssh_allow_tcp_forwarding` | `false` | Allows TCP forwarding. Enable it when SSHFS or SSH tunnels are in use. |
 | `plex_ssh_fail2ban` | `false` | Installs and configures a fail2ban `sshd` jail. Independent of `plex_ssh_hardening`. |
 | `plex_ssh_fail2ban_maxretry` | `3` | Failed attempts allowed within `findtime` before an address is banned. |
 | `plex_ssh_fail2ban_findtime` | `10m` | Window in which failed attempts are counted. |
 | `plex_ssh_fail2ban_bantime` | `1h` | Duration of a ban. |
+| `plex_ssh_fail2ban_bantime_max` | `1w` | Upper bound for escalating ban times. |
+| `plex_ssh_fail2ban_ignoreips` | `[]` | Addresses or networks fail2ban never bans. |
+| `plex_dnf_automatic` | `false` | Installs dnf-automatic for security-only updates. |
 
 The host-wide update task runs independently of `plex_pkg_state`.
 
@@ -78,6 +88,7 @@ Place this role in `roles/plex` alongside the playbook, then run
         firewalld_svc_name: plex
         plex_ssh_hardening: true
         plex_ssh_fail2ban: true
+        plex_dnf_automatic: true
         plex_ssh_allowed_groups:
           - wheel
         plex_ssh_allowed_cidrs:
@@ -94,7 +105,9 @@ It installs Plex from its public RPM repository, checks idempotence, and
 verifies the package, repository, running service, firewall rules, and the
 hardened sshd configuration (`sshd -T`) with SSH restricted to a test
 management network. It also checks that the fail2ban `sshd` jail is running
-with the configured thresholds.
+with the configured thresholds, that the journal is persistent, that the drift
+check passes and detects deliberate drift, and that dnf-automatic is configured
+for security-only updates.
 The same scenario runs on pushes and pull requests in GitHub Actions.
 
 Install Python 3.14 and Docker, start the Docker daemon, and run:

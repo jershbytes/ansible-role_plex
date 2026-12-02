@@ -4,6 +4,12 @@
 [sshd]
 enabled = true
 backend = systemd
+mode = aggressive
 maxretry = {{ plex_ssh_fail2ban_maxretry }}
 findtime = {{ plex_ssh_fail2ban_findtime }}
 bantime = {{ plex_ssh_fail2ban_bantime }}
+bantime.increment = true
+bantime.maxtime = {{ plex_ssh_fail2ban_bantime_max }}
+{% if plex_ssh_fail2ban_ignoreips %}
+ignoreip = {{ plex_ssh_fail2ban_ignoreips | join(' ') }}
+{% endif %}
